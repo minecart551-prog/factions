@@ -47,17 +47,13 @@ public class ClaimNetworkHandler {
         FactionEvents.MEMBER_LEAVE.register((faction, user) -> dirty = true);
 
         // Coalesce bursts of changes (mass claiming, decays, ...) into one sync per tick.
-        // The snapshot is built and compressed once and the same bytes go to everyone,
-        // rather than rebuilding the whole payload per player.
+        // The snapshot is built per-player since it now carries the viewer's local faction.
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (!dirty) return;
             dirty = false;
 
-            byte[] payload = buildPayload();
-            if (payload == null) return;
-
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-                send(player, payload);
+                sendClaims(player);
             }
         });
     }
@@ -67,7 +63,7 @@ public class ClaimNetworkHandler {
      * alone. Used when a player joins, where there is no payload to share.
      */
     public static void sendClaims(ServerPlayerEntity player) {
-        byte[] payload = buildPayload();
+        byte[] payload = buildPayload(player);
         if (payload != null) {
             send(player, payload);
         }
@@ -76,9 +72,9 @@ public class ClaimNetworkHandler {
     /**
      * Builds and compresses the snapshot, or null when it could not be built.
      */
-    private static byte[] buildPayload() {
+    private static byte[] buildPayload(ServerPlayerEntity player) {
         try {
-            NbtCompound nbt = ClaimSyncPacket.build();
+            NbtCompound nbt = ClaimSyncPacket.build(player);
 
             ByteArrayOutputStream nbtBytes = new ByteArrayOutputStream();
             try (DataOutputStream out = new DataOutputStream(nbtBytes)) {

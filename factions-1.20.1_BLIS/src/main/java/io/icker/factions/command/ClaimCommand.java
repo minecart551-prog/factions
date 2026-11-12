@@ -292,7 +292,9 @@ public class ClaimCommand implements Command {
                 default -> throw new IllegalArgumentException("Unexpected value: " + claim.accessLevel);
             }
         } else {
-            if (claim.accessLevel.ordinal() <= user.rank.ordinal()) {
+            // Only refuse to loosen a claim that is restricted above your own rank;
+            // relaxing your own level or lower is always allowed.
+            if (claim.accessLevel.ordinal() < user.rank.ordinal()) {
                 new Message("Cannot decrease access level from higher then your rank")
                         .fail()
                         .send(player, false);

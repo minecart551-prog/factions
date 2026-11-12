@@ -7,6 +7,7 @@ import java.util.Map;
 
 import io.icker.factions.api.persistents.Claim;
 import io.icker.factions.api.persistents.Faction;
+import io.icker.factions.api.persistents.User;
 import io.icker.factions.api.persistents.Home;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
@@ -19,6 +20,7 @@ import net.minecraft.util.Formatting;
  * <p>Layout of the root NBT:
  * <pre>
  * {
+ *   "localFaction": String,           // the viewing player's faction name, "" when factionless
  *   "factions": [
  *     {
  *       "name": String,
@@ -27,7 +29,7 @@ import net.minecraft.util.Formatting;
  *       "color": int (0xRRGGBB, -1 when the faction has no color),
  *       "homeLevel": String, "homeX": double, "homeZ": double   // absent when no home
  *       "claims": [
- *         { "level": String, "chunkX": int[], "chunkZ": int[] }  // one entry per dimension
+ *         { "level": String, "chunkX": int[], "chunkZ": int[], "accessLevel": int[] }  // one entry per dimension, same length/order
  *       ]
  *     }
  *   ]
@@ -35,7 +37,18 @@ import net.minecraft.util.Formatting;
  * </pre>
  */
 public class ClaimSyncPacket {
+    /** Snapshot for a specific viewer, including which faction they belong to. */
+    public static NbtCompound build(net.minecraft.server.network.ServerPlayerEntity player) {
+        io.icker.factions.api.persistents.User user = io.icker.factions.util.Command.getUser(player);
+        Faction localFaction = user == null ? null : user.getFaction();
+        return build(localFaction == null ? "" : localFaction.getID().toString());
+    }
+
     public static NbtCompound build() {
+        return build("");
+    }
+
+    public static NbtCompound build(String localFactionId) {
         NbtList factionList = new NbtList();
         for (Faction faction : Faction.all()) {
             Home home = faction.getHome();
@@ -49,6 +62,8 @@ public class ClaimSyncPacket {
             if (home == null && claimsByLevel.isEmpty()) continue;
 
             NbtCompound factionTag = new NbtCompound();
+
+            factionTag.putString("id", faction.getID().toString());
 
             String name = faction.getName();
             factionTag.putString("name", name != null ? name : "???");
@@ -74,15 +89,18 @@ public class ClaimSyncPacket {
                 List<Claim> claims = entry.getValue();
                 int[] xs = new int[claims.size()];
                 int[] zs = new int[claims.size()];
+                int[] accessLevels = new int[claims.size()];
                 for (int i = 0; i < claims.size(); i++) {
                     xs[i] = claims.get(i).x;
                     zs[i] = claims.get(i).z;
+                    accessLevels[i] = claims.get(i).accessLevel == null ? User.Rank.MEMBER.ordinal() : claims.get(i).accessLevel.ordinal();
                 }
 
                 NbtCompound levelTag = new NbtCompound();
                 levelTag.putString("level", entry.getKey());
                 levelTag.putIntArray("chunkX", xs);
                 levelTag.putIntArray("chunkZ", zs);
+                levelTag.putIntArray("accessLevel", accessLevels);
                 levelList.add(levelTag);
             }
             factionTag.put("claims", levelList);
@@ -91,6 +109,7 @@ public class ClaimSyncPacket {
         }
 
         NbtCompound root = new NbtCompound();
+        root.putString("localFaction", localFactionId != null ? localFactionId : "");
         root.put("factions", factionList);
         return root;
     }
