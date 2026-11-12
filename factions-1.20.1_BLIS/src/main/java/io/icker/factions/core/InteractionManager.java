@@ -285,6 +285,7 @@ public class InteractionManager {
         Faction attackerFaction = breaker != null && breaker.isInFaction() ? breaker.getFaction() : null;
         if (claimFaction != null && attackerFaction != null && !attackerFaction.getID().equals(claimFaction.getID())) {
             claimFaction.recordRaider(attackerFaction.getID());
+            claimFaction.recordRaid(claim.getKey());
         }
         double charged = 0;
         double earned = 0;

@@ -35,6 +35,7 @@ public class Claim {
     @Field("ClaimedAt")
     public long claimedAt;
 
+
     public Claim(int x, int z, String level, UUID factionID) {
         this.x = x;
         this.z = z;

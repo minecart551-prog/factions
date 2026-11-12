@@ -164,6 +164,10 @@ public class Faction {
     @Field("RecentRaiders")
     private ArrayList<RaidRecord> recentRaiders = new ArrayList<>();
 
+    /** Key of the claim raided most recently, "" when no raid has been recorded. */
+    @Field("LastRaidedClaim")
+    private String lastRaidedClaim = "";
+
     private static final Gson GSON = new Gson();
 
     private static double roundMoney(double value) {
@@ -298,6 +302,12 @@ public class Faction {
         return List.copyOf(recentRaiders);
     }
 
+    /** Marks the given claim as the most recently raided one. */
+    public void recordRaid(String claimKey) {
+        if (claimKey == null) return;
+        this.lastRaidedClaim = claimKey;
+    }
+
     public void recordRaider(UUID attackerId) {
         if (attackerId == null || attackerId.equals(id)) return;
         if (recentRaiders == null) recentRaiders = new ArrayList<>();
@@ -388,10 +398,15 @@ public class Faction {
         if (center == null || claims.isEmpty()) return claims;
         String homeLevel = home != null ? home.level : claims.get(0).level;
         int centerX = center[0], centerZ = center[1];
+        String raidedKey = lastRaidedClaim;
         return claims.stream().sorted((a, b) -> {
             boolean aDifferentDim = !a.level.equals(homeLevel);
             boolean bDifferentDim = !b.level.equals(homeLevel);
             if (aDifferentDim != bDifferentDim) return aDifferentDim ? -1 : 1;
+            // the most recently raided claim decays first, ties fall back to distance
+            boolean aRaided = !raidedKey.isEmpty() && a.getKey().equals(raidedKey);
+            boolean bRaided = !raidedKey.isEmpty() && b.getKey().equals(raidedKey);
+            if (aRaided != bRaided) return aRaided ? -1 : 1;
             double distA = Math.sqrt(Math.pow(a.x - centerX, 2) + Math.pow(a.z - centerZ, 2));
             double distB = Math.sqrt(Math.pow(b.x - centerX, 2) + Math.pow(b.z - centerZ, 2));
             return Double.compare(distB, distA);
