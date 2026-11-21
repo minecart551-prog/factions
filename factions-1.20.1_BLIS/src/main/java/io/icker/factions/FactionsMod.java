@@ -21,6 +21,7 @@ import io.icker.factions.command.InfoCommand;
 import io.icker.factions.command.InviteCommand;
 import io.icker.factions.command.JoinCommand;
 import io.icker.factions.command.KickCommand;
+import io.icker.factions.command.LastSeenCommand;
 import io.icker.factions.command.LeaveCommand;
 import io.icker.factions.command.ListCommand;
 import io.icker.factions.command.MapCommand;
@@ -106,7 +107,7 @@ public class FactionsMod implements ModInitializer {
         Command[] commands = new Command[] {new AdminCommand(), new SettingsCommand(),
                 new ClaimCommand(), new CompatCommand(), new CreateCommand(), new DeclareCommand(), new DisbandCommand(),
                 new GodsCommand(), new HomeCommand(), new InfoCommand(), new InviteCommand(), new JoinCommand(),
-                new KickCommand(), new LeaveCommand(), new ListCommand(), new MapCommand(),
+                new KickCommand(), new LastSeenCommand(), new LeaveCommand(), new ListCommand(), new MapCommand(),
                 new MemberCommand(), new ModifyCommand(), new RankCommand(), new SafeCommand(),
                 new SacrificeCommand(), new WealthCommand(), new PermissionCommand(), new VassalCommand(), new BlockCommand(), new DimensionCommand()};
 
