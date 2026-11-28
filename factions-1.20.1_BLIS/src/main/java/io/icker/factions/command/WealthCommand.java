@@ -105,7 +105,13 @@ public class WealthCommand implements Command {
 
         if (itemsToGive > 0) {
             ItemStack stack = new ItemStack(item, itemsToGive);
+            // Give as many items as the inventory can hold; drop whatever does not fit
+            // (including the whole stack when the inventory is full) to the ground
+            // so wealth is never lost.
             player.giveItemStack(stack);
+            if (!stack.isEmpty()) {
+                player.dropItem(stack, false);
+            }
         }
 
         // leftover cents stay as wealth (not spent)

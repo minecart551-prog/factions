@@ -446,6 +446,7 @@ public class InteractionManager {
         }
 
         String blockId = Registries.BLOCK.getId(world.getBlockState(hitPos).getBlock()).toString();
+        if (isGraveBlock(blockId)) return ActionResult.PASS;
         if (isBlockExempt(blockId)) return ActionResult.PASS;
 
         if (listContains(FactionsMod.CONFIG.INVENTORY_BLOCKS, blockId)) {
@@ -567,6 +568,7 @@ public class InteractionManager {
     private static ActionResult onUseInventory(PlayerEntity player, BlockPos pos, World world) {
         if (world.isClient()) return ActionResult.PASS;
         String blockId = Registries.BLOCK.getId(world.getBlockState(pos).getBlock()).toString();
+        if (isGraveBlock(blockId)) return ActionResult.PASS;
         if (isBlockExempt(blockId)) return ActionResult.PASS;
         if (checkPermissions(player, pos, world,
                 Permissions.USE_INVENTORIES) == ActionResult.FAIL) {
@@ -656,8 +658,12 @@ public class InteractionManager {
             return ActionResult.PASS;
         }
 
-        // Check for player-specific permission override
-        if (user.permissionOverrides.contains(permission)) {
+        // Check for player-specific permission override.
+        // Overrides are granted within the player's own faction and must only apply
+        // to that faction's claims, never to other factions' territory.
+        if (user.isInFaction() && user.getFaction() != null
+                && claimFaction.getID().equals(user.getFaction().getID())
+                && user.permissionOverrides.contains(permission)) {
             if (dbg) FactionsMod.LOGGER.info("{}player has permission override for {} -> SUCCESS", prefix, permission);
             return ActionResult.SUCCESS;
         }
@@ -793,6 +799,15 @@ public class InteractionManager {
         if (list.WHITELIST_ENABLED && listContains(list.WHITELIST, blockId)) return true;
         if (list.BLACKLIST_ENABLED && !listContains(list.BLACKLIST, blockId)) return true;
         return false;
+    }
+
+    private static boolean isGraveBlock(String blockId) {
+        // Graves (Universal Graves) must be openable in any faction context, regardless of
+        // claim permissions, so players can always retrieve their items.
+        return blockId.equals("universal_graves:grave")
+                || blockId.equals("universal_graves:visual_grave")
+                || blockId.equals("universal_graves:container_grave")
+                || blockId.startsWith("universal_graves:");
     }
 
     /**
