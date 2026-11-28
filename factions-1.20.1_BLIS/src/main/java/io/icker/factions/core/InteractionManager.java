@@ -658,12 +658,10 @@ public class InteractionManager {
             return ActionResult.PASS;
         }
 
-        // Check for player-specific permission override.
-        // Overrides are granted within the player's own faction and must only apply
-        // to that faction's claims, never to other factions' territory.
-        if (user.isInFaction() && user.getFaction() != null
-                && claimFaction.getID().equals(user.getFaction().getID())
-                && user.permissionOverrides.contains(permission)) {
+        // Check for player-specific permission override granted for this faction's territory.
+        // Overrides are stored on the claiming faction, so they never leak to other factions
+        // (and can be granted to players outside the faction).
+        if (claimFaction.hasPlayerPermissionOverride(user.getID(), permission)) {
             if (dbg) FactionsMod.LOGGER.info("{}player has permission override for {} -> SUCCESS", prefix, permission);
             return ActionResult.SUCCESS;
         }

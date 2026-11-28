@@ -308,7 +308,7 @@ public class PermissionCommand implements Command {
             return 0;
         }
 
-        boolean hasPerm = target.permissionOverrides.contains(permission);
+        boolean hasPerm = faction.hasPlayerPermissionOverride(target.getID(), permission);
         if ((!hasPerm && !add) || (hasPerm && add)) {
             new Message(String.format("Could not change because the permission %s",
                     hasPerm ? "already exists" : "doesn't exist")).fail().send(player, false);
@@ -316,11 +316,11 @@ public class PermissionCommand implements Command {
         }
 
         if (add) {
-            target.permissionOverrides.add(permission);
+            faction.addPlayerPermissionOverride(target.getID(), permission);
         } else {
-            target.permissionOverrides.remove(permission);
+            faction.removePlayerPermissionOverride(target.getID(), permission);
         }
-        User.save();
+        Faction.save();
 
         new Message("Successfully changed permission override for player %s", playerName).send(player, false);
         return 1;
@@ -362,12 +362,13 @@ public class PermissionCommand implements Command {
             }
         }
 
-        if (target.permissionOverrides.isEmpty()) {
-            new Message("Player %s has no permission overrides", playerName).send(player, false);
+        List<Relationship.Permissions> overrides = faction.getPlayerPermissionOverrides(target.getID());
+        if (overrides.isEmpty()) {
+            new Message("Player %s has no permission overrides in your faction", playerName).send(player, false);
             return 1;
         }
 
-        String permissionsList = target.permissionOverrides.stream().map(Enum::toString)
+        String permissionsList = overrides.stream().map(Enum::toString)
                 .collect(Collectors.joining(","));
 
         new Message("Player %s has permission overrides: %s", playerName, permissionsList).send(player, false);
@@ -389,14 +390,12 @@ public class PermissionCommand implements Command {
         }
 
         List<String> overridesInfo = new ArrayList<>();
-        for (User targetUser : User.all()) {
-            if (!targetUser.permissionOverrides.isEmpty()) {
-                Optional<GameProfile> prof = source.getServer().getUserCache().getByUuid(targetUser.getID());
-                String name = prof.map(GameProfile::getName).orElse(targetUser.getID().toString());
-                String perms = targetUser.permissionOverrides.stream().map(Enum::toString)
-                        .collect(Collectors.joining(","));
-                overridesInfo.add(name + ": " + perms);
-            }
+        for (UUID targetId : faction.getPlayersWithPermissionOverrides()) {
+            Optional<GameProfile> prof = source.getServer().getUserCache().getByUuid(targetId);
+            String name = prof.map(GameProfile::getName).orElse(targetId.toString());
+            String perms = faction.getPlayerPermissionOverrides(targetId).stream().map(Enum::toString)
+                    .collect(Collectors.joining(","));
+            overridesInfo.add(name + ": " + perms);
         }
 
         if (overridesInfo.isEmpty()) {
@@ -536,8 +535,9 @@ public class PermissionCommand implements Command {
             if (profile.isEmpty()) return builder.buildFuture();
 
             User target = User.get(profile.get().getId());
+            List<Relationship.Permissions> current = faction.getPlayerPermissionOverrides(target.getID());
             for (Permissions perm : Permissions.values()) {
-                if (!target.permissionOverrides.contains(perm)) {
+                if (!current.contains(perm)) {
                     builder.suggest(perm.toString());
                 }
             }
@@ -563,7 +563,7 @@ public class PermissionCommand implements Command {
             if (profile.isEmpty()) return builder.buildFuture();
 
             User target = User.get(profile.get().getId());
-            for (Permissions perm : target.permissionOverrides) {
+            for (Permissions perm : faction.getPlayerPermissionOverrides(target.getID())) {
                 builder.suggest(perm.toString());
             }
             return builder.buildFuture();

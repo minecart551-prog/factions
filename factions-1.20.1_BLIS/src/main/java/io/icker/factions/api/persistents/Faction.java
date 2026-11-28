@@ -134,6 +134,9 @@ public class Faction {
     public ArrayList<Relationship.Permissions> member_permissions =
             new ArrayList<>(Arrays.asList(Relationship.Permissions.values()));
 
+    @Field("PlayerPermissionOverrides")
+    public ArrayList<PlayerPermissionOverride> playerPermissionOverrides = new ArrayList<>();
+
     @Field("BlockBlacklist")
     public ArrayList<String> blockBlacklist = new ArrayList<>();
 
@@ -689,6 +692,78 @@ public class Faction {
         public int getRemainingDurationTicks() {
             long remainingMs = expiresAt - System.currentTimeMillis();
             return (int) Math.max(0, remainingMs / 50);
+        }
+    }
+
+    public List<Relationship.Permissions> getPlayerPermissionOverrides(UUID player) {
+        for (PlayerPermissionOverride entry : playerPermissionOverrides) {
+            if (entry.player != null && entry.player.equals(player)) {
+                List<Relationship.Permissions> result = new ArrayList<>();
+                for (String name : entry.permissions) {
+                    try {
+                        result.add(Relationship.Permissions.valueOf(name));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+                return result;
+            }
+        }
+        return new ArrayList<>();
+    }
+
+    public boolean hasPlayerPermissionOverride(UUID player, Relationship.Permissions permission) {
+        return getPlayerPermissionOverrides(player).contains(permission);
+    }
+
+    public List<UUID> getPlayersWithPermissionOverrides() {
+        List<UUID> result = new ArrayList<>();
+        for (PlayerPermissionOverride entry : playerPermissionOverrides) {
+            if (entry.player != null) result.add(entry.player);
+        }
+        return result;
+    }
+
+    public void addPlayerPermissionOverride(UUID player, Relationship.Permissions permission) {
+        PlayerPermissionOverride entry = null;
+        for (PlayerPermissionOverride e : playerPermissionOverrides) {
+            if (e.player != null && e.player.equals(player)) {
+                entry = e;
+                break;
+            }
+        }
+        if (entry == null) {
+            entry = new PlayerPermissionOverride(player);
+            playerPermissionOverrides.add(entry);
+        }
+        if (!entry.permissions.contains(permission.toString())) {
+            entry.permissions.add(permission.toString());
+        }
+    }
+
+    public void removePlayerPermissionOverride(UUID player, Relationship.Permissions permission) {
+        for (PlayerPermissionOverride entry : new ArrayList<>(playerPermissionOverrides)) {
+            if (entry.player != null && entry.player.equals(player)) {
+                entry.permissions.remove(permission.toString());
+                if (entry.permissions.isEmpty()) {
+                    playerPermissionOverrides.remove(entry);
+                }
+                return;
+            }
+        }
+    }
+
+    public static class PlayerPermissionOverride {
+        @Field("Player")
+        public UUID player;
+
+        @Field("Permissions")
+        public ArrayList<String> permissions = new ArrayList<>();
+
+        public PlayerPermissionOverride() {
+        }
+
+        public PlayerPermissionOverride(UUID player) {
+            this.player = player;
         }
     }
 }
